@@ -1,0 +1,33 @@
+-- V1__create_tables.sql - ForumHub (alinhado com as entidades em PT-BR)
+-- NOTA: Este arquivo NÃO cria o schema/database. Crie o database 'forumhub' manualmente
+-- antes de iniciar a aplicação, ou use uma migration separada inicial para isso.
+
+CREATE TABLE IF NOT EXISTS usuarios (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  nome VARCHAR(100) NOT NULL,
+  username VARCHAR(100) NOT NULL UNIQUE,
+  password VARCHAR(255) NOT NULL,
+  ativo BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS cursos (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  nome VARCHAR(100) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS topicos (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  titulo VARCHAR(200) NOT NULL,
+  mensagem TEXT NOT NULL,
+  curso VARCHAR(100) NOT NULL,
+  status VARCHAR(50) NOT NULL DEFAULT 'NAO_RESPONDIDO',
+  data_criacao TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  autor_id BIGINT NOT NULL,
+  -- coluna gerada com hash MD5 de (titulo || mensagem) para garantir unicidade
+  titulo_mensagem_hash CHAR(32) GENERATED ALWAYS AS (MD5(CONCAT(titulo, '||', mensagem'))) STORED,
+  CONSTRAINT fk_topico_autor FOREIGN KEY (autor_id) REFERENCES usuarios(id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- índice único para prevenir duplicidade de título+mensagem
+CREATE UNIQUE INDEX ux_topicos_titulo_mensagem ON topicos (titulo_mensagem_hash);

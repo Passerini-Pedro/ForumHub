@@ -1,0 +1,34 @@
+-- V1__create_tables.sql - ForumHub (cria users, courses e topicos)
+-- NÃO cria o database. Crie o DB 'forumhub' manualmente se ainda não existir.
+
+CREATE TABLE IF NOT EXISTS users (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL,
+  email VARCHAR(100) NOT NULL UNIQUE,
+  password VARCHAR(255) NOT NULL,
+  role VARCHAR(50) NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS courses (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS topicos (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(200) NOT NULL,
+  message TEXT NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  status VARCHAR(50) NOT NULL DEFAULT 'NAO_RESPONDIDO',
+  author_id BIGINT NOT NULL,
+  course_id BIGINT,
+  CONSTRAINT fk_topicos_author FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE RESTRICT,
+  CONSTRAINT fk_topicos_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- coluna gerada com hash MD5 para prevenir duplicidade (título+mensagem)
+ALTER TABLE topicos
+  ADD COLUMN IF NOT EXISTS title_message_hash CHAR(32) GENERATED ALWAYS AS (MD5(CONCAT(title, '||', message))) STORED;
+
+CREATE UNIQUE INDEX IF NOT EXISTS ux_topicos_title_message ON topicos (title_message_hash);
